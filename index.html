@@ -414,27 +414,23 @@
 
 <section class="section">
       <div class="panel pad">
-        <h2>7. 実際のレバETFではどう見えるか</h2>
-        <p class="muted">最後は理論を実装例に戻して見ます。SPXL、TQQQ、SOXL はそれぞれ S&amp;P500、Nasdaq-100、半導体指数にレバレッジをかけた商品ですが、<strong>指数を単純に 3 倍した線と同じ形にはなりません。</strong> 日々の値動きの積み重ねで、上昇局面では強く伸びる一方、上下動が荒い局面ではズレも大きくなります。</p>
-        <div class="compare-grid" style="margin-top:14px;">
-          <div class="mini">
-            <h4>S&amp;P500 と SPXL</h4>
-            <div class="panel canvas-wrap" style="padding:10px; margin-top:10px;"><canvas id="pairSp500" width="340" height="220"></canvas></div>
-            <p style="margin-top:10px;">値動きが比較的穏やかなぶん、3 倍化のメリットが比較的残りやすいペアです。それでも調整局面では、単純な 3 倍線より下にズレます。</p>
+        <h2>7. パス依存も最後に補助図として見る</h2>
+        <p class="muted">同じ平均リターンでも、値動きの順番が荒いほど複利の結果は落ちます。ここは主役ではなく補助ですが、長期投資ではかなり重要な感覚です。</p>
+        <div class="grid-2">
+          <div>
+            <div class="controls" style="grid-template-columns: repeat(4, 1fr);">
+              <div class="control"><div class="label">年数</div><div class="row"><span>期間</span><strong id="yearsLabel">20年</strong></div><input id="yearsRange" type="range" min="5" max="40" step="1" value="20"></div>
+              <div class="control"><div class="label">乱数シード</div><div class="row"><span>再現用</span><strong id="seedLabel">7</strong></div><input id="seedRange" type="range" min="1" max="99" step="1" value="7"></div>
+              <div class="control"><div class="label">追加ショック</div><div class="row"><span>途中の急落</span><strong id="shockLabel">なし</strong></div><input id="shockRange" type="range" min="0" max="3" step="1" value="0"></div>
+              <div class="control"><div class="label">再生成</div><button id="reroll" style="width:100%; margin-top:12px;">別の価格パスを生成</button></div>
+            </div>
+            <div class="one-line" style="margin-top:16px;">同じ期待リターンでも、道のりがデコボコだと最後の資産額は変わります。複利は順番の影響を受けます。</div>
           </div>
-          <div class="mini">
-            <h4>Nasdaq-100 と TQQQ</h4>
-            <div class="panel canvas-wrap" style="padding:10px; margin-top:10px;"><canvas id="pairNasdaq" width="340" height="220"></canvas></div>
-            <p style="margin-top:10px;">上昇局面では非常に強く見えますが、ボラティリティが高いぶん、行って来いの場面ではズレが大きくなります。</p>
-          </div>
-          <div class="mini">
-            <h4>半導体指数 と SOXL</h4>
-            <div class="panel canvas-wrap" style="padding:10px; margin-top:10px;"><canvas id="pairSemi" width="340" height="220"></canvas></div>
-            <p style="margin-top:10px;">上下動が最も荒いので、レバETFの強さも弱さも一番はっきり出やすいペアです。理論最適点が低くなりやすい感覚ともつながります。</p>
+          <div class="panel canvas-wrap">
+            <canvas id="pathChart" width="760" height="360"></canvas>
+            <div class="tiny">青: 1x / 金: Half Kelly / 緑: Full Kelly / 赤: 3x</div>
           </div>
         </div>
-        <div class="one-line">ここで見たいのは「レバETFは指数の単純な倍率ではなく、値動きの道のりによって形が変わる」という点です。これが、ボラティリティ・ドラッグや経路依存性を現実の商品で見たときの感覚です。</div>
-        <div class="footer-note">この比較図は教育用の正規化イメージです。実際の ETF の履歴再現や厳密なバックテストではなく、指数とレバETFの形が単純な倍率にはならないことを直感的に示すための図です。</div>
       </div>
     </section>
 
@@ -458,6 +454,9 @@
       sigma: 0.17,
       rate: 0.04,
       lev: 1.0,
+      years: 20,
+      seed: 7,
+      shock: 0,
       preset: 'sp500'
     };
 
@@ -612,74 +611,55 @@
       });
     }
 
-    function drawMiniPairChart(canvasId, baseReturns, labelIndex, labelETF) {
-      const actualIndex = [1];
-      baseReturns.forEach(r => actualIndex.push(actualIndex[actualIndex.length - 1] * (1 + r)));
-      const ideal3x = [1];
-      for (let i = 0; i < baseReturns.length; i++) ideal3x.push(Math.max(0.12, 1 + 3 * (actualIndex[i + 1] - 1)));
-      const levered = [1];
-      baseReturns.forEach(r => {
-        const eff = Math.max(-0.85, 3 * r - 0.6 * Math.pow(r, 2));
-        levered.push(levered[levered.length - 1] * (1 + eff));
-      });
-
-      const canvas = document.getElementById(canvasId);
-      const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const rect = { x: 36, y: 18, w: canvas.width - 52, h: canvas.height - 42 };
-      const all = [...actualIndex, ...ideal3x, ...levered];
-      const yMin = Math.min(...all) * 0.92;
-      const yMax = Math.max(...all) * 1.06;
-      ctx.strokeStyle = 'rgba(93,107,130,.16)';
-      ctx.lineWidth = 1;
-      ctx.font = '10px system-ui, sans-serif';
-      ctx.fillStyle = 'rgba(93,107,130,.9)';
-      for (let i = 0; i <= 4; i++) {
-        const yy = rect.y + rect.h * i / 4;
-        ctx.beginPath(); ctx.moveTo(rect.x, yy); ctx.lineTo(rect.x + rect.w, yy); ctx.stroke();
+    function lcg(seed) {
+      let s = seed >>> 0;
+      return function() {
+        s = (1664525 * s + 1013904223) >>> 0;
+        return s / 4294967296;
       }
-      for (let i = 0; i <= baseReturns.length; i++) {
-        const xx = rect.x + rect.w * i / baseReturns.length;
-        ctx.beginPath(); ctx.moveTo(xx, rect.y); ctx.lineTo(xx, rect.y + rect.h); ctx.stroke();
-      }
-      const xMap = i => rect.x + rect.w * i / baseReturns.length;
-      const yMap = v => rect.y + rect.h * (1 - (v - yMin) / (yMax - yMin));
-      const series = [
-        { label: labelIndex, values: actualIndex, color: '#2f6fed', dash: [] },
-        { label: '理想3倍', values: ideal3x, color: '#97a4ba', dash: [5, 5] },
-        { label: labelETF, values: levered, color: '#c9485d', dash: [] }
-      ];
-      series.forEach(s => {
-        ctx.save();
-        ctx.strokeStyle = s.color;
-        ctx.lineWidth = 2.2;
-        ctx.setLineDash(s.dash);
-        ctx.beginPath();
-        s.values.forEach((v, i) => {
-          const xx = xMap(i), yy = yMap(v);
-          if (i === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
-        });
-        ctx.stroke();
-        ctx.restore();
-      });
-      let lx = rect.x + 6, ly = rect.y + 12;
-      series.forEach(s => {
-        ctx.save();
-        ctx.strokeStyle = s.color;
-        ctx.lineWidth = 2.5;
-        ctx.setLineDash(s.dash);
-        ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + 14, ly); ctx.stroke();
-        ctx.restore();
-        ctx.fillStyle = '#44536a';
-        ctx.fillText(s.label, lx + 18, ly + 3);
-        ly += 14;
-      });
     }
 
-    function drawPairSection() {
-      drawMiniPairChart('pairSp500', [0.06,0.05,0.04,-0.08,0.09,0.07,0.03,-0.12,0.08,0.06,0.05,0.04], 'S&P500', 'SPXL');
-      drawMiniPairChart('pairNasdaq', [0.10,0.08,-0.07,0.14,0.11,-0.12,0.09,0.12,-0.15,0.13,0.10,0.08], 'Nasdaq-100', 'TQQQ');
-      drawMiniPairChart('pairSemi', [0.12,-0.10,0.18,0.15,-0.16,0.13,0.10,-0.18,0.16,0.14,-0.11,0.12], '半導体指数', 'SOXL');
+    function boxMuller(rand) {
+      let u = 0, v = 0;
+      while (u === 0) u = rand();
+      while (v === 0) v = rand();
+      return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+    }
+
+    function simulatePath() {
+      const rand = lcg(state.seed + Math.floor(Math.random() * 10000));
+      const annual = [];
+      for (let i = 0; i < state.years; i++) annual.push(state.mu + state.sigma * boxMuller(rand));
+      if (state.shock > 0) {
+        const idx = Math.floor(state.years * 0.55);
+        const shocks = [0, -0.20, -0.35, -0.50];
+        annual[idx] += shocks[state.shock];
+      }
+      return annual.map(r => Math.max(-0.95, r));
+    }
+
+    let lastAnnual = null;
+    function drawPathChart() {
+      if (!lastAnnual) lastAnnual = simulatePath();
+      const k = kelly(state.mu, state.sigma, state.rate);
+      const strategies = [
+        { label: '1x', L: 1, color: '#2f6fed' },
+        { label: 'Half Kelly', L: 0.5 * k, color: '#c48d08' },
+        { label: 'Full Kelly', L: k, color: '#13976a' },
+        { label: '3x', L: 3, color: '#c9485d' }
+      ];
+      const series = strategies.map(s => {
+        let wealth = 1;
+        const pts = [1];
+        for (const r of lastAnnual) {
+          const net = state.rate + s.L * (r - state.rate);
+          wealth *= Math.max(0.02, 1 + net);
+          pts.push(wealth);
+        }
+        return { label: s.label, values: pts, color: s.color };
+      });
+      const ymax = Math.max(...series.flatMap(s => s.values)) * 1.08;
+      drawSeriesChart('pathChart', series, Array.from({length: state.years + 1}, (_,i)=>i), 0, Math.max(2, ymax), true);
     }
 
     function syncInputs() {
@@ -687,6 +667,9 @@
       sigmaRange.value = state.sigma;
       rateRange.value = state.rate;
       levRange.value = state.lev;
+      yearsRange.value = state.years;
+      seedRange.value = state.seed;
+      shockRange.value = state.shock;
     }
 
     function updateLabels() {
@@ -694,6 +677,9 @@
       sigmaLabel.textContent = fmtPct(state.sigma);
       rateLabel.textContent = fmtPct(state.rate);
       levLabel.textContent = fmtX(state.lev);
+      yearsLabel.textContent = `${state.years}年`;
+      seedLabel.textContent = `${state.seed}`;
+      shockLabel.textContent = ['なし', '-20%を1回', '-35%を1回', '-50%を1回'][state.shock];
     }
 
     function setPreset(name) {
@@ -715,7 +701,7 @@
       kQuarter.textContent = fmtX(k * 0.25);
       gNow.textContent = fmtPct2(gOfL(state.lev, state.mu, state.sigma, state.rate));
       drawGrowthChart();
-      drawPairSection();
+      drawPathChart();
       renderAssetCompare();
     }
 
@@ -723,11 +709,27 @@
     const sigmaRange = document.getElementById('sigmaRange');
     const rateRange = document.getElementById('rateRange');
     const levRange = document.getElementById('levRange');
+    const yearsRange = document.getElementById('yearsRange');
+    const seedRange = document.getElementById('seedRange');
+    const shockRange = document.getElementById('shockRange');
 
-    muRange.addEventListener('input', e => { state.mu = +e.target.value; render(); });
-    sigmaRange.addEventListener('input', e => { state.sigma = +e.target.value; render(); });
-    rateRange.addEventListener('input', e => { state.rate = +e.target.value; render(); });
+    muRange.addEventListener('input', e => { state.mu = +e.target.value; lastAnnual = null; render(); });
+    sigmaRange.addEventListener('input', e => { state.sigma = +e.target.value; lastAnnual = null; render(); });
+    rateRange.addEventListener('input', e => { state.rate = +e.target.value; lastAnnual = null; render(); });
     levRange.addEventListener('input', e => { state.lev = +e.target.value; render(); });
+    yearsRange.addEventListener('input', e => { state.years = +e.target.value; lastAnnual = null; render(); });
+    seedRange.addEventListener('input', e => { state.seed = +e.target.value; lastAnnual = null; render(); });
+    shockRange.addEventListener('input', e => { state.shock = +e.target.value; lastAnnual = null; render(); });
+
+    document.querySelectorAll('.preset').forEach(btn => btn.addEventListener('click', () => setPreset(btn.dataset.preset)));
+    document.getElementById('jumpKelly').addEventListener('click', () => { state.lev = kelly(state.mu, state.sigma, state.rate); syncInputs(); render(); });
+    document.getElementById('jumpHalf').addEventListener('click', () => { state.lev = 0.5 * kelly(state.mu, state.sigma, state.rate); syncInputs(); render(); });
+    document.getElementById('reroll').addEventListener('click', () => { lastAnnual = simulatePath(); state.seed += 1; if (state.seed > 99) state.seed = 1; syncInputs(); render(); });
+
+
+    document.querySelectorAll('.preset').forEach(btn => {
+      btn.addEventListener('click', () => setPreset(btn.dataset.preset));
+    });
 
     syncInputs();
     render();
