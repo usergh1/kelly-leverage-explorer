@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ケリー基準の完成形デモ</title>
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --panel: #ffffff;
+      --soft: #f4f7fc;
+      --line: #dde6f2;
+      --text: #122033;
+      --muted: #5b6980;
+      --blue: #2f6fed;
+      --green: #13976a;
+      --gold: #c48d08;
+      --red: #c9485d;
+      --shadow: 0 14px 38px rgba(24, 42, 72, 0.08);
+      --radius: 20px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: linear-gradient(180deg, #fbfcff, #f5f7fb 40%, #fbfcff);
+      color: var(--text);
+      line-height: 1.75;
+    }
+    .wrap {
+      width: min(1180px, calc(100vw - 28px));
+      margin: 0 auto;
+      padding-bottom: 64px;
+    }
+    header {
+      padding: 56px 0 26px;
+    }
+    .eyebrow {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--blue);
+      font-weight: 800;
+    }
+    h1 {
+      font-size: clamp(34px, 5vw, 58px);
+      line-height: 1.06;
+      margin: 10px 0 16px;
+      max-width: 980px;
+    }
+    .lead {
+      color: var(--muted);
+      font-size: clamp(16px, 2vw, 20px);
+      max-width: 960px;
+    }
+    .hero-grid, .grid-2, .grid-3, .controls, .kpis, .mini-cards, .summary-grid {
+      display: grid;
+      gap: 18px;
+    }
+    .hero-grid { grid-template-columns: 1.45fr 1fr; margin-top: 26px; }
+    .grid-2 { grid-template-columns: 1.2fr .8fr; }
+    .grid-3, .summary-grid { grid-template-columns: repeat(3, 1fr); }
+    .controls { grid-template-columns: repeat(3, 1fr); }
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .mini-cards { grid-template-columns: repeat(3, 1fr); }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .pad { padding: 22px; }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: #eef4ff;
+      border: 1px solid #d8e4ff;
+      color: #244ea7;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .formula {
+      font-size: clamp(28px, 3vw, 42px);
+      font-weight: 800;
+      margin: 12px 0;
+    }
+    .muted { color: var(--muted); }
+    .section {
+      margin-top: 24px;
+    }
+    .section h2 {
+      margin: 0 0 10px;
+      font-size: clamp(24px, 3vw, 34px);
+    }
+    .softbox, .stat, .control, .mini, .summary, .callout {
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+    }
+    .softbox { padding: 18px; }
+    .stat, .control, .mini, .summary { padding: 16px; }
+    .stat .label, .control .label {
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .stat .value {
+      font-size: 30px;
+      font-weight: 800;
+      margin-top: 6px;
+    }
+    .stat .subv {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .one-line {
+      margin-top: 14px;
+      padding: 14px 16px;
+      background: #f8fbff;
+      border: 1px solid #dfe8ff;
+      border-radius: 14px;
+      font-weight: 600;
+      color: #27426d;
+    }
+    .canvas-wrap { padding: 18px; }
+    canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: #fcfdff;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+    }
+    .tiny {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+    .steps { display: grid; gap: 14px; }
+    .step {
+      display: grid;
+      grid-template-columns: 54px 1fr;
+      gap: 14px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--soft);
+    }
+    .num {
+      width: 54px; height: 54px; border-radius: 999px;
+      display: grid; place-items: center;
+      background: linear-gradient(135deg, var(--blue), #7aa6ff);
+      color: #fff; font-weight: 800;
+    }
+    .step h4 { margin: 3px 0 6px; font-size: 18px; }
+    .step p { margin: 0; color: var(--muted); }
+    .row {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      color: var(--muted); font-size: 13px; margin-bottom: 8px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--blue); }
+    button {
+      appearance: none; border: 1px solid var(--line); background: #fff; color: var(--text);
+      border-radius: 999px; padding: 10px 14px; font-weight: 700; cursor: pointer;
+    }
+    button.active { background: #eef4ff; color: #244ea7; border-color: #cfe0ff; }
+    .preset-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    .metric {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 13px 14px; background: var(--soft); border: 1px solid var(--line); border-radius: 14px;
+    }
+    .metric b { font-size: 17px; }
+    .formula-lite {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 15px;
+    }
+    .compare-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+    }
+    .pill {
+      display: inline-block; padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      margin-top: 10px;
+    }
+    .good { background: #e9fbf4; color: #0e7950; border: 1px solid #bfead7; }
+    .warn { background: #fff7df; color: #8d6400; border: 1px solid #f0de9d; }
+    .bad  { background: #fff0f4; color: #9d3045; border: 1px solid #f5c2cf; }
+    .mini h4, .summary h4 { margin: 0 0 8px; font-size: 17px; }
+    .mini p, .summary p { margin: 0; color: var(--muted); }
+    .footer-note {
+      margin-top: 16px; color: var(--muted); font-size: 13px;
+    }
+    @media (max-width: 980px) {
+      .hero-grid, .grid-2, .grid-3, .controls, .mini-cards, .compare-grid, .summary-grid { grid-template-columns: 1fr; }
+      .kpis { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 640px) {
+      .wrap { width: min(100vw - 18px, 1180px); }
+      .kpis { grid-template-columns: 1fr; }
+      .step { grid-template-columns: 1fr; }
+      .num { width: 44px; height: 44px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="eyebrow">Kelly Criterion × Final HTML</div>
+      <h1>ケリー基準を、幾何平均と算術平均の違いから<br>自然につなげて理解する</h1>
+      <p class="lead">ケリー基準が最大化しているのは、単純な平均リターンではなく、長期の<strong>幾何平均成長率</strong>です。このページでは、まずケリーの山型カーブで「何が起きるか」を見て、そのあとで幾何平均と算術平均、ボラティリティ・ドラッグ、σ の導出、ハーフケリーへ進みます。比較の対象は S&P500、Nasdaq-100、半導体指数といった元資産で、SPXL、TQQQ、SOXL などはその実装例として脇に置きます。</p>
+      <div class="hero-grid">
+        <div class="panel pad">
+          <span class="tag">ケリー基準 = 長期の複利成長率を最大化するレバレッジ</span>
+          <div class="formula">L* = (μ − r) / σ²</div>
+          <p class="muted">レバレッジは期待収益を押し上げますが、同時に値動きの荒さも増やします。複利で見ると、その2つの力がちょうど釣り合う場所があり、それがケリー最適です。</p>
+          <div class="softbox">
+            <div class="formula">g(L) ≈ r + L(μ−r) − 0.5 × (Lσ)²</div>
+            <div class="muted">この近似式は、レバレッジで増える部分と、ボラティリティで削られる部分を同時に見ています。</div>
+          </div>
+          <div class="one-line">最適レバレッジは「たくさん賭けるほど良い」ではなく、「増やす力と削る力がちょうどつり合う点」で決まります。</div>
+        </div>
+        <div class="panel pad">
+          <div class="kpis">
+            <div class="stat"><div class="label">初期値 μ</div><div class="value" id="heroMu">10.0%</div><div class="subv">S&amp;P500の説明用設定</div></div>
+            <div class="stat"><div class="label">初期値 σ</div><div class="value" id="heroSigma">17.0%</div><div class="subv">後で導出を説明</div></div>
+            <div class="stat"><div class="label">借入金利 r</div><div class="value" id="heroRate">4.0%</div><div class="subv">レバコストの近似</div></div>
+            <div class="stat"><div class="label">ケリー最適 L*</div><div class="value" id="heroKelly">2.08x</div><div class="subv">S&amp;P500なら2倍前後</div></div>
+          </div>
+          <div class="one-line">このサイトで言いたい核は、S&amp;P500 が特別なのではなく、資産ごとの μ と σ の組み合わせが、どこに山頂を作るかを決めるということです。</div>
+        </div>
+      </div>
+    </header>
+
+    <section class="section">
+      <div class="panel pad">
+        <h2>1. まず実例として、ケリーの山型カーブを見る</h2>
+        <p class="muted">式と幾何平均の意味を見たあとで、実際の山型カーブに戻ります。ここでは S&amp;P500 / Nasdaq-100 / 半導体指数 をプリセットにして、フルケリーとハーフケリーの位置関係も確認できます。</p>
+        <div class="grid-2">
+          <div class="panel canvas-wrap">
+            <canvas id="growthChart" width="760" height="420"></canvas>
+            <div class="tiny">青線が近似的な幾何平均成長率。緑がフルケリー、金がハーフケリー、赤がクォーターケリー、白が現在選択中のレバレッジです。</div>
+          </div>
+          <div class="panel pad">
+            <div class="controls">
+              <div class="control">
+                <div class="label">期待リターン μ</div>
+                <div class="row"><span>年率</span><strong id="muLabel">10.0%</strong></div>
+                <input id="muRange" type="range" min="0.02" max="0.22" step="0.005" value="0.10">
+              </div>
+              <div class="control">
+                <div class="label">ボラティリティ σ</div>
+                <div class="row"><span>年率</span><strong id="sigmaLabel">17.0%</strong></div>
+                <input id="sigmaRange" type="range" min="0.08" max="0.45" step="0.005" value="0.17">
+              </div>
+              <div class="control">
+                <div class="label">借入金利 r</div>
+                <div class="row"><span>年率</span><strong id="rateLabel">4.0%</strong></div>
+                <input id="rateRange" type="range" min="0.00" max="0.08" step="0.0025" value="0.04">
+              </div>
+            </div>
+            <div class="control" style="margin-top:16px;">
+              <div class="label">表示中のレバレッジ L</div>
+              <div class="row"><span>現在地</span><strong id="levLabel">1.00x</strong></div>
+              <input id="levRange" type="range" min="0" max="4" step="0.01" value="1">
+            </div>
+            <div class="preset-row">
+              <button data-preset="sp500" class="preset active">S&amp;P500</button>
+              <button data-preset="qqq" class="preset">Nasdaq-100</button>
+              <button data-preset="sox" class="preset">半導体指数</button>
+              <button id="jumpKelly">フルケリーへ</button>
+              <button id="jumpHalf">ハーフケリーへ</button>
+            </div>
+            <div style="display:grid; gap:12px; margin-top:16px;">
+              <div class="metric"><span>フルケリー</span><b id="kFull">2.08x</b></div>
+              <div class="metric"><span>ハーフケリー</span><b id="kHalf">1.04x</b></div>
+              <div class="metric"><span>クォーターケリー</span><b id="kQuarter">0.52x</b></div>
+              <div class="metric"><span>選択中の g(L)</span><b id="gNow">7.11%</b></div>
+            </div>
+            <div class="one-line">2倍がいつも正しいのではなく、その資産の μ と σ がどこに山頂を作るかを見るのが本質です。</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+<section class="section">
+      <div class="panel pad">
+        <h2>2. なぜ算術平均ではなく幾何平均を見るのか</h2>
+        <div class="grid-2">
+          <div>
+            <p class="muted">長期投資で知りたいのは、各年の平均点というより、結局いくらになったかです。たとえば、毎年 +10% で増えるケースと、+30%, -10%, +30%, -10% と上下に振れるケースは、どちらも算術平均は 10% です。それでも最終資産は前者が 146.41、後者が 136.89 で同じではありません。</p>
+            <p class="muted">これは、算術平均が途中の上下動を十分に反映していないからです。値動きが荒いほど、見た目の平均リターンほどにはお金は増えません。<strong>だから長期の複利成長を考えるときは、算術平均ではなく幾何平均を見る方が自然です。</strong></p>
+            <div class="one-line">算術平均は見た目の平均リターン、幾何平均は複利で見た実際の増え方に近い平均です。</div>
+          </div>
+          <div>
+            <div class="softbox">
+              <h3 style="margin:0 0 8px; font-size:20px;">算術平均</h3>
+              <div class="formula-lite">(r₁ + r₂ + … + rₙ) / n</div>
+              <p class="muted" style="margin:10px 0 0;">各年のリターンを単純に平均したものです。各年の平均点を見るには便利ですが、複利の最終結果をそのまま表すわけではありません。</p>
+            </div>
+            <div class="softbox" style="margin-top:14px;">
+              <h3 style="margin:0 0 8px; font-size:20px;">幾何平均</h3>
+              <div class="formula-lite">[(1+r₁)(1+r₂)…(1+rₙ)]^(1/n) − 1</div>
+              <p class="muted" style="margin:10px 0 0;">実際の最終資産額と同じ結果になる「毎年一定の成長率」です。長期投資の複利成長率を見るなら、こちらの方が本質に近いです。</p>
+            </div>
+            <div class="mini-cards" style="margin-top:14px;">
+              <div class="mini"><h4>ケースA</h4><p>+10%, +10%, +10%, +10%</p><p style="margin-top:6px;"><strong>最終資産 146.41</strong></p></div>
+              <div class="mini"><h4>ケースB</h4><p>+30%, -10%, +30%, -10%</p><p style="margin-top:6px;"><strong>最終資産 136.89</strong></p></div>
+              <div class="mini"><h4>共通点</h4><p>どちらも算術平均 10%</p><p style="margin-top:6px;"><strong>でも結果は同じではない</strong></p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+<section class="section">
+      <div class="panel pad">
+        <h2>3. ボラティリティが高いほど、幾何平均は下がりやすい</h2>
+        <div class="steps">
+          <div class="step">
+            <div class="num">1</div>
+            <div>
+              <h4>期待リターンが同じでも、値動きが荒いと複利は不利になる</h4>
+              <p>同じ算術平均でも、上下に大きく揺れる経路は最終資産額が低くなりやすくなります。これがボラティリティ・ドラッグです。</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="num">2</div>
+            <div>
+              <h4>レバレッジは期待収益を押し上げるが、ボラも同時に増やす</h4>
+              <p>レバレッジを上げるほど、期待収益のプラス面も、値動きのマイナス面も大きくなります。</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="num">3</div>
+            <div>
+              <h4>その差し引きの山頂がケリー最適になる</h4>
+              <p>押し上げる力と削る力の差が最大になる場所が、長期の幾何平均成長率を最大化する点です。</p>
+            </div>
+          </div>
+        </div>
+        <div class="one-line">長期投資では、平均リターンを大きく見せることよりも、ボラティリティで複利がどれだけ削られるかを見る方が重要です。</div>
+      </div>
+    </section>
+
+<section class="section">
+      <div class="panel pad">
+        <h2>4. σ はどう導出されるのか</h2>
+        <p class="muted">S&amp;P500 の σ=17% という数字は感覚ではなく、価格データから作ります。ここでの σ は価格の散らばりではなく、リターンの散らばりです。</p>
+        <div class="grid-2">
+          <div class="steps">
+            <div class="step">
+              <div class="num">A</div>
+              <div>
+                <h4>日次リターンを作る</h4>
+                <p><span class="formula-lite">rₜ = ln(Pₜ / Pₜ₋₁)</span> のように、日ごとの変化率を並べます。価格そのものではなく、どれくらい動いたかを見るためです。</p>
+              </div>
+            </div>
+            <div class="step">
+              <div class="num">B</div>
+              <div>
+                <h4>その標準偏差を取る</h4>
+                <p>日次ログリターン列の標準偏差が日次ボラティリティです。σ は「どれくらいブレやすいか」を表しています。</p>
+              </div>
+            </div>
+            <div class="step">
+              <div class="num">C</div>
+              <div>
+                <h4>年率化する</h4>
+                <p><span class="formula-lite">σ_year = σ_daily × √252</span> として年率にそろえます。営業日ベースなら 252 日を使うことが多いです。</p>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="softbox">
+              <h3 style="margin:0 0 8px; font-size:20px;">σ の見方</h3>
+              <div class="formula-lite">σ = std(日次ログリターン) × √252</div>
+              <p class="muted" style="margin:10px 0 0;">期間を 3 年にするか 10 年にするかで σ は変わりえます。固定された真実というより、どのデータ窓で測ったかに依存する入力値です。</p>
+            </div>
+            <div class="one-line" style="margin-top:14px;">「S&amp;P500 の σ は 17%」という言い方の中身は、過去のリターンのブレを集計して年換算した数字です。</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+<section class="section">
+      <div class="panel pad">
+        <h2>5. 比較は S&amp;P500 / Nasdaq-100 / 半導体指数 のベース資産に絞る</h2>
+        <p class="muted">比較スペースは小さめにして、まず元資産の違いを見る形にしています。SPXL、TQQQ、SOXL のような商品名より先に、S&P500、Nasdaq-100、半導体指数といった元資産の μ と σ の違いを押さえた方がケリーの話に直結します。</p>
+        <div class="compare-grid" id="assetCompare"></div>
+      </div>
+    </section>
+
+<section class="section">
+      <div class="panel pad">
+        <h2>6. ハーフケリーがよく出てくる理由</h2>
+        <div class="grid-3">
+          <div class="summary">
+            <h4>フルケリー</h4>
+            <p>理論上の幾何平均成長率を最大化します。前提が当たっているなら山頂そのものです。</p>
+          </div>
+          <div class="summary">
+            <h4>ハーフケリー</h4>
+            <p>成長率をかなり残しながら、レバレッジ由来の揺れを大きく抑えます。推定誤差にもやや強くなります。</p>
+          </div>
+          <div class="summary">
+            <h4>クォーターケリー</h4>
+            <p>さらに保守的です。モデルに自信がないときや、持ち続けやすさを重視するときの選択肢です。</p>
+          </div>
+        </div>
+        <div class="one-line">理論上もっとも速く増える量と、現実に持ち続けやすい量は同じとは限りません。そこでフラクショナル・ケリーが出てきます。</div>
+      </div>
+    </section>
+
+<section class="section">
+      <div class="panel pad">
+        <h2>7. 実際のレバETFではどう見えるか</h2>
+        <p class="muted">最後は理論を実装例に戻して見ます。SPXL、TQQQ、SOXL はそれぞれ S&amp;P500、Nasdaq-100、半導体指数にレバレッジをかけた商品ですが、<strong>指数を単純に 3 倍した線と同じ形にはなりません。</strong> 日々の値動きの積み重ねで、上昇局面では強く伸びる一方、上下動が荒い局面ではズレも大きくなります。</p>
+        <div class="compare-grid" style="margin-top:14px;">
+          <div class="mini">
+            <h4>S&amp;P500 と SPXL</h4>
+            <div class="panel canvas-wrap" style="padding:10px; margin-top:10px;"><canvas id="pairSp500" width="340" height="220"></canvas></div>
+            <p style="margin-top:10px;">値動きが比較的穏やかなぶん、3 倍化のメリットが比較的残りやすいペアです。それでも調整局面では、単純な 3 倍線より下にズレます。</p>
+          </div>
+          <div class="mini">
+            <h4>Nasdaq-100 と TQQQ</h4>
+            <div class="panel canvas-wrap" style="padding:10px; margin-top:10px;"><canvas id="pairNasdaq" width="340" height="220"></canvas></div>
+            <p style="margin-top:10px;">上昇局面では非常に強く見えますが、ボラティリティが高いぶん、行って来いの場面ではズレが大きくなります。</p>
+          </div>
+          <div class="mini">
+            <h4>半導体指数 と SOXL</h4>
+            <div class="panel canvas-wrap" style="padding:10px; margin-top:10px;"><canvas id="pairSemi" width="340" height="220"></canvas></div>
+            <p style="margin-top:10px;">上下動が最も荒いので、レバETFの強さも弱さも一番はっきり出やすいペアです。理論最適点が低くなりやすい感覚ともつながります。</p>
+          </div>
+        </div>
+        <div class="one-line">ここで見たいのは「レバETFは指数の単純な倍率ではなく、値動きの道のりによって形が変わる」という点です。これが、ボラティリティ・ドラッグや経路依存性を現実の商品で見たときの感覚です。</div>
+        <div class="footer-note">この比較図は教育用の正規化イメージです。実際の ETF の履歴再現や厳密なバックテストではなく、指数とレバETFの形が単純な倍率にはならないことを直感的に示すための図です。</div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="panel pad">
+        <h2>最後にまとめると</h2>
+        <div class="summary-grid">
+          <div class="summary"><h4>幾何平均</h4><p>長期投資で何倍になったかに対応する平均成長率です。ケリー基準が最大化しているのはこれです。</p></div>
+          <div class="summary"><h4>ボラティリティ</h4><p>値動きが荒いほど、幾何平均は算術平均より下がりやすくなります。複利ではブレが重い意味を持ちます。</p></div>
+          <div class="summary"><h4>ケリー基準</h4><p>期待収益を増やす力と、ボラティリティで削られる力の差が最大になるレバレッジを探しています。</p></div>
+        </div>
+        <div class="one-line">S&amp;P500 で 2 倍前後が筋が良い一方、Nasdaq-100 や半導体指数のようにボラティリティが高い資産では、山頂はもっと低い場所に来やすくなります。</div>
+        <div class="footer-note">このページは教育用の近似モデルです。実際の投資結果は、将来のリターン、ボラティリティ、金利、コスト、税制、トラッキング差などで大きく変わります。</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const state = {
+      mu: 0.10,
+      sigma: 0.17,
+      rate: 0.04,
+      lev: 1.0,
+      preset: 'sp500'
+    };
+
+    const presets = {
+      sp500: { mu: 0.10, sigma: 0.17, rate: 0.04, label: 'S&P500' },
+      qqq:   { mu: 0.12, sigma: 0.24, rate: 0.04, label: 'Nasdaq-100' },
+      sox:   { mu: 0.13, sigma: 0.32, rate: 0.04, label: '半導体指数' }
+    };
+
+    const compareAssets = [
+      { name: 'S&P500', mu: 0.10, sigma: 0.17, text: '値動きがそこまで荒すぎないので、最適レバレッジは比較的高めになりやすいです。' },
+      { name: 'Nasdaq-100', mu: 0.12, sigma: 0.24, text: 'S&P500より荒いので、同じ感覚でレバをかけるとやや行きすぎやすくなります。' },
+      { name: '半導体指数', mu: 0.13, sigma: 0.32, text: 'かなり荒いので、固定3倍は最適点を超えやすくなります。' }
+    ];
+
+    const fmtPct = v => `${(v * 100).toFixed(1)}%`;
+    const fmtPct2 = v => `${(v * 100).toFixed(2)}%`;
+    const fmtX = v => `${v.toFixed(2)}x`;
+    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+    const arithMean = arr => arr.reduce((a,b)=>a+b,0) / arr.length;
+    const geoMean = arr => Math.pow(arr.reduce((a,b)=>a*(1+b),1), 1/arr.length) - 1;
+    function kelly(mu, sigma, rate) { return sigma <= 0 ? 0 : Math.max(0, (mu - rate) / (sigma * sigma)); }
+    function gOfL(L, mu, sigma, rate) { return rate + L * (mu - rate) - 0.5 * Math.pow(L * sigma, 2); }
+
+    function drawAxes(ctx, rect, yMin, yMax, xMax, yTicks = 6, xTicks = 8) {
+      const { x, y, w, h } = rect;
+      ctx.strokeStyle = 'rgba(91,105,128,.16)';
+      ctx.lineWidth = 1;
+      ctx.font = '12px system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(91,105,128,.92)';
+      for (let i = 0; i <= yTicks; i++) {
+        const yy = y + (h * i / yTicks);
+        ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(x + w, yy); ctx.stroke();
+        const val = yMax - (yMax - yMin) * i / yTicks;
+        ctx.fillText(val.toFixed(2), 8, yy + 4);
+      }
+      for (let i = 0; i <= xTicks; i++) {
+        const xx = x + (w * i / xTicks);
+        ctx.beginPath(); ctx.moveTo(xx, y); ctx.lineTo(xx, y + h); ctx.stroke();
+        const val = xMax * i / xTicks;
+        ctx.fillText(val.toFixed(1), xx - 6, y + h + 20);
+      }
+    }
+
+    function drawSeriesChart(canvasId, series, xLabels, yMin, yMax, legend = true) {
+      const canvas = document.getElementById(canvasId);
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const rect = { x: 52, y: 24, w: canvas.width - 86, h: canvas.height - 62 };
+      ctx.strokeStyle = 'rgba(91,105,128,.16)';
+      ctx.lineWidth = 1;
+      ctx.font = '12px system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(91,105,128,.92)';
+      for (let i = 0; i <= 6; i++) {
+        const yy = rect.y + rect.h * i / 6;
+        ctx.beginPath(); ctx.moveTo(rect.x, yy); ctx.lineTo(rect.x + rect.w, yy); ctx.stroke();
+        const val = yMax - (yMax - yMin) * i / 6;
+        ctx.fillText(val.toFixed(2), 8, yy + 4);
+      }
+      for (let i = 0; i < xLabels.length; i++) {
+        const xx = rect.x + rect.w * i / (xLabels.length - 1);
+        ctx.beginPath(); ctx.moveTo(xx, rect.y); ctx.lineTo(xx, rect.y + rect.h); ctx.stroke();
+        ctx.fillText(String(xLabels[i]), xx - 6, rect.y + rect.h + 20);
+      }
+      const xMap = i => rect.x + rect.w * i / (xLabels.length - 1);
+      const yMap = v => rect.y + rect.h * (1 - (v - yMin)/(yMax-yMin));
+      series.forEach(s => {
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = s.width || 3;
+        ctx.beginPath();
+        s.values.forEach((v, i) => {
+          const xx = xMap(i), yy = yMap(v);
+          if (i === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+        });
+        ctx.stroke();
+        if (s.dots) {
+          s.values.forEach((v, i) => {
+            const xx = xMap(i), yy = yMap(v);
+            ctx.fillStyle = s.color;
+            ctx.beginPath(); ctx.arc(xx, yy, 4, 0, Math.PI * 2); ctx.fill();
+          });
+        }
+      });
+      if (legend) {
+        let lx = rect.x + 8, ly = rect.y + 10;
+        series.forEach(s => {
+          ctx.fillStyle = s.color;
+          ctx.fillRect(lx, ly - 8, 12, 12);
+          ctx.fillStyle = '#34445d';
+          ctx.fillText(s.label, lx + 18, ly + 2);
+          ly += 20;
+        });
+      }
+    }
+
+    function renderAssetCompare() {
+      assetCompare.innerHTML = compareAssets.map(a => {
+        const k = kelly(a.mu, a.sigma, state.rate);
+        let cls = 'good', label = '比較的高め';
+        if (k < 1.5) { cls = 'bad'; label = 'かなり低め'; }
+        else if (k < 2.0) { cls = 'warn'; label = 'やや低め'; }
+        return `
+          <div class="mini">
+            <h4>${a.name}</h4>
+            <p class="muted">μ = ${fmtPct(a.mu)} / σ = ${fmtPct(a.sigma)}</p>
+            <p style="margin-top:8px;"><strong>理論ケリー: ${fmtX(k)}</strong></p>
+            <span class="pill ${cls}">${label}</span>
+            <p style="margin-top:10px;">${a.text}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function drawGrowthChart() {
+      const canvas = document.getElementById('growthChart');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const rect = { x: 54, y: 24, w: canvas.width - 88, h: canvas.height - 62 };
+      const xMax = 4.0;
+      const values = [];
+      for (let i = 0; i <= 400; i++) values.push(gOfL(xMax * i / 400, state.mu, state.sigma, state.rate));
+      const yMin = Math.min(-0.20, ...values) - 0.01;
+      const yMax = Math.max(0.14, ...values) + 0.02;
+      drawAxes(ctx, rect, yMin, yMax, xMax);
+      const xMap = L => rect.x + rect.w * (L / xMax);
+      const yMap = g => rect.y + rect.h * (1 - ((g - yMin) / (yMax - yMin)));
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#2f6fed';
+      ctx.beginPath();
+      values.forEach((g, i) => {
+        const xx = xMap(xMax * i / 400), yy = yMap(g);
+        if (i === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+      });
+      ctx.stroke();
+      const k = kelly(state.mu, state.sigma, state.rate);
+      const markers = [
+        { L: k, color: '#13976a', label: 'Full Kelly' },
+        { L: 0.5 * k, color: '#c48d08', label: 'Half Kelly' },
+        { L: 0.25 * k, color: '#c9485d', label: 'Quarter' },
+        { L: state.lev, color: '#ffffff', outline: '#2d3c55', label: 'Now' },
+      ];
+      markers.forEach(m => {
+        const g = gOfL(m.L, state.mu, state.sigma, state.rate);
+        const xx = xMap(clamp(m.L, 0, xMax));
+        const yy = yMap(g);
+        ctx.fillStyle = m.color;
+        ctx.strokeStyle = m.outline || 'rgba(255,255,255,.8)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(xx, yy, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = m.outline || m.color;
+        ctx.fillText(m.label, clamp(xx + 10, 10, canvas.width - 84), yy - 10);
+      });
+    }
+
+    function drawMiniPairChart(canvasId, baseReturns, labelIndex, labelETF) {
+      const actualIndex = [1];
+      baseReturns.forEach(r => actualIndex.push(actualIndex[actualIndex.length - 1] * (1 + r)));
+      const ideal3x = [1];
+      for (let i = 0; i < baseReturns.length; i++) ideal3x.push(Math.max(0.12, 1 + 3 * (actualIndex[i + 1] - 1)));
+      const levered = [1];
+      baseReturns.forEach(r => {
+        const eff = Math.max(-0.85, 3 * r - 0.6 * Math.pow(r, 2));
+        levered.push(levered[levered.length - 1] * (1 + eff));
+      });
+
+      const canvas = document.getElementById(canvasId);
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const rect = { x: 36, y: 18, w: canvas.width - 52, h: canvas.height - 42 };
+      const all = [...actualIndex, ...ideal3x, ...levered];
+      const yMin = Math.min(...all) * 0.92;
+      const yMax = Math.max(...all) * 1.06;
+      ctx.strokeStyle = 'rgba(93,107,130,.16)';
+      ctx.lineWidth = 1;
+      ctx.font = '10px system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(93,107,130,.9)';
+      for (let i = 0; i <= 4; i++) {
+        const yy = rect.y + rect.h * i / 4;
+        ctx.beginPath(); ctx.moveTo(rect.x, yy); ctx.lineTo(rect.x + rect.w, yy); ctx.stroke();
+      }
+      for (let i = 0; i <= baseReturns.length; i++) {
+        const xx = rect.x + rect.w * i / baseReturns.length;
+        ctx.beginPath(); ctx.moveTo(xx, rect.y); ctx.lineTo(xx, rect.y + rect.h); ctx.stroke();
+      }
+      const xMap = i => rect.x + rect.w * i / baseReturns.length;
+      const yMap = v => rect.y + rect.h * (1 - (v - yMin) / (yMax - yMin));
+      const series = [
+        { label: labelIndex, values: actualIndex, color: '#2f6fed', dash: [] },
+        { label: '理想3倍', values: ideal3x, color: '#97a4ba', dash: [5, 5] },
+        { label: labelETF, values: levered, color: '#c9485d', dash: [] }
+      ];
+      series.forEach(s => {
+        ctx.save();
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash(s.dash);
+        ctx.beginPath();
+        s.values.forEach((v, i) => {
+          const xx = xMap(i), yy = yMap(v);
+          if (i === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+        });
+        ctx.stroke();
+        ctx.restore();
+      });
+      let lx = rect.x + 6, ly = rect.y + 12;
+      series.forEach(s => {
+        ctx.save();
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash(s.dash);
+        ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + 14, ly); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = '#44536a';
+        ctx.fillText(s.label, lx + 18, ly + 3);
+        ly += 14;
+      });
+    }
+
+    function drawPairSection() {
+      drawMiniPairChart('pairSp500', [0.06,0.05,0.04,-0.08,0.09,0.07,0.03,-0.12,0.08,0.06,0.05,0.04], 'S&P500', 'SPXL');
+      drawMiniPairChart('pairNasdaq', [0.10,0.08,-0.07,0.14,0.11,-0.12,0.09,0.12,-0.15,0.13,0.10,0.08], 'Nasdaq-100', 'TQQQ');
+      drawMiniPairChart('pairSemi', [0.12,-0.10,0.18,0.15,-0.16,0.13,0.10,-0.18,0.16,0.14,-0.11,0.12], '半導体指数', 'SOXL');
+    }
+
+    function syncInputs() {
+      muRange.value = state.mu;
+      sigmaRange.value = state.sigma;
+      rateRange.value = state.rate;
+      levRange.value = state.lev;
+    }
+
+    function updateLabels() {
+      muLabel.textContent = fmtPct(state.mu);
+      sigmaLabel.textContent = fmtPct(state.sigma);
+      rateLabel.textContent = fmtPct(state.rate);
+      levLabel.textContent = fmtX(state.lev);
+    }
+
+    function setPreset(name) {
+      const p = presets[name];
+      state.mu = p.mu; state.sigma = p.sigma; state.rate = p.rate; state.preset = name;
+      document.querySelectorAll('.preset').forEach(btn => btn.classList.toggle('active', btn.dataset.preset === name));
+      syncInputs(); render();
+    }
+
+    function render() {
+      updateLabels();
+      const k = kelly(state.mu, state.sigma, state.rate);
+      heroMu.textContent = fmtPct(state.mu);
+      heroSigma.textContent = fmtPct(state.sigma);
+      heroRate.textContent = fmtPct(state.rate);
+      heroKelly.textContent = fmtX(k);
+      kFull.textContent = fmtX(k);
+      kHalf.textContent = fmtX(k * 0.5);
+      kQuarter.textContent = fmtX(k * 0.25);
+      gNow.textContent = fmtPct2(gOfL(state.lev, state.mu, state.sigma, state.rate));
+      drawGrowthChart();
+      drawPairSection();
+      renderAssetCompare();
+    }
+
+    const muRange = document.getElementById('muRange');
+    const sigmaRange = document.getElementById('sigmaRange');
+    const rateRange = document.getElementById('rateRange');
+    const levRange = document.getElementById('levRange');
+
+    muRange.addEventListener('input', e => { state.mu = +e.target.value; render(); });
+    sigmaRange.addEventListener('input', e => { state.sigma = +e.target.value; render(); });
+    rateRange.addEventListener('input', e => { state.rate = +e.target.value; render(); });
+    levRange.addEventListener('input', e => { state.lev = +e.target.value; render(); });
+
+    syncInputs();
+    render();
+  </script>
+</body>
+</html>
